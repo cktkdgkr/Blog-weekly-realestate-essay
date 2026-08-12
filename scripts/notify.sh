@@ -10,7 +10,7 @@
 #   bash scripts/notify.sh OK   <YYYY-MM-DD>
 #   bash scripts/notify.sh FAIL <YYYY-MM-DD> "실패 사유"
 #
-# 알림 본문에는 오늘 날짜 / 주제 3개 / 각 글 글자수 / 파일 경로가 포함된다.
+# 알림 본문에는 오늘 날짜 / 통합 보고서 글자수 / 향후 전망 비중 / 이슈 3건 제목 / 파일 경로가 포함된다.
 # 실행 실패 시에도 실패 사유가 담긴 알림이 발송된다.
 
 set -uo pipefail
@@ -83,30 +83,25 @@ build_body() {
   fi
 
   # ── 성공 알림 본문 ──
-  echo "── 이번 주 글 3편 ──────────────────────────────────────"
-  local n=0
-  local found=0
-  for f in "$POST_DIR"/post-*.md; do
-    [[ -e "$f" ]] || continue
-    found=1
-    n=$((n + 1))
-    local chars title sec pct
-    chars="$(count_chars "$f")"
-    title="$(post_title "$f")"
-    sec="$(awk '/^## *시장 영향 분석/,/^## *전망 및 정리/' "$f" | count_stream)"
+  local REPORT="$POST_DIR/report-$DAY.md"
+  echo "── 통합 보고서 ────────────────────────────────────────"
+  if [[ -f "$REPORT" ]]; then
+    local total outlook pct
+    total="$(count_chars "$REPORT")"
+    outlook="$(awk '/^## *향후 전망/,/^## *참고 기사/' "$REPORT" | count_stream)"
     pct=0
-    [[ "$chars" -gt 0 ]] && pct=$(( sec * 100 / chars ))
-    echo "[$n] $title"
-    echo "    글자수(공백 제외) : ${chars}자"
-    echo "    시장 영향 분석 비중: ${pct}%"
-    echo "    경로              : $f"
+    [[ "$total" -gt 0 ]] && pct=$(( outlook * 100 / total ))
+    echo "  경로               : $REPORT"
+    echo "  글자수(공백 제외)  : ${total}자"
+    echo "  향후 전망 비중     : ${outlook}자 (${pct}%)"
     echo
-  done
-
-  if [[ "$found" -eq 0 ]]; then
-    echo "  ⚠ post-*.md 파일을 찾지 못했다 ($POST_DIR)"
-    echo
+    echo "  다룬 이슈 3건:"
+    grep '^## ' "$REPORT" | grep -vE '^## *(향후 전망|참고 기사)' \
+      | sed 's/^## /    - /'
+  else
+    echo "  ⚠ 통합 보고서를 찾지 못했다 ($REPORT)"
   fi
+  echo
 
   echo "── 리서치 노트 ────────────────────────────────────────"
   if [[ -d "$POST_DIR/research" ]]; then

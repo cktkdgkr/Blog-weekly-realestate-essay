@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# count-chars.sh — 공백 제외 글자수 카운터
+# count-chars.sh — 공백 제외 글자수 카운터 / 통합 보고서 검수기
 #
 # 사용법:
-#   bash scripts/count-chars.sh <파일경로> [<파일경로> ...]
-#   bash scripts/count-chars.sh --section "시장 영향 분석" "전망 및 정리" <파일경로>
+#   bash scripts/count-chars.sh <파일경로> [...]                     글자수만
+#   bash scripts/count-chars.sh --section "향후 전망" "참고 기사" <파일>  섹션 비중
+#   bash scripts/count-chars.sh --report <보고서경로>                  통합 보고서 전체 검수
 #
 # 절대 규칙 3(근거 없는 서술 금지)에 따라, 글자수는 추정하지 말고 항상 이 스크립트로 실측한다.
 #
@@ -14,7 +15,12 @@
 
 set -uo pipefail
 
-# 공백 제외 문자수를 정확히 센다 (stdin → 정수)
+# 통합 보고서 기준
+MIN_TOTAL=1500      # 절대 최소선
+TARGET_LO=3000      # 목표 하한
+TARGET_HI=6000      # 목표 상한
+MIN_OUTLOOK_PCT=30  # "향후 전망" 최소 비중(%)
+
 count_stream() {
   if command -v python3 >/dev/null 2>&1; then
     python3 -c 'import sys,re; print(len(re.sub(r"\s","",sys.stdin.read())))'
@@ -42,35 +48,83 @@ count_section() {
   ' "$f" | count_stream
 }
 
+# ── --report: 통합 보고서 전체 검수 ──
+if [[ "${1:-}" == "--report" ]]; then
+  f="${2:?사용법: bash scripts/count-chars.sh --report <보고서경로>}"
+  [[ -f "$f" ]] || { echo "ERROR: 파일 없음: $f" >&2; exit 1; }
+  fail=0
+
+  total=$(count_file "$f")
+  outlook=$(count_section "$f" "향후 전망" "참고 기사")
+  pct=0; [[ "$total" -gt 0 ]] && pct=$(( outlook * 100 / total ))
+
+  echo "── 통합 보고서 검수: $f"
+
+  printf '  ① 전체 글자수(공백 제외) : %s자  ' "$total"
+  if   [[ "$total" -lt "$MIN_TOTAL"  ]]; then echo "❌ FAIL (절대 최소선 ${MIN_TOTAL}자 미달)"; fail=1
+  elif [[ "$total" -lt "$TARGET_LO"  ]]; then echo "⚠ WARN (목표 ${TARGET_LO}자 미달)"
+  elif [[ "$total" -gt "$TARGET_HI"  ]]; then echo "⚠ WARN (목표 ${TARGET_HI}자 초과)"
+  else echo "✅ OK (목표 ${TARGET_LO}~${TARGET_HI}자)"; fi
+
+  printf '  ② 향후 전망 비중         : %s자 (%s%%)  ' "$outlook" "$pct"
+  if [[ "$pct" -lt "$MIN_OUTLOOK_PCT" ]]; then echo "❌ FAIL (${MIN_OUTLOOK_PCT}% 미만)"; fail=1
+  else echo "✅ OK"; fi
+
+  n=$(grep -cE '(습니다|합니다|입니다|해요|예요|이에요|네요|드립니다|십시오|세요)' "$f" || true)
+  printf '  ③ 경어체 위반            : %s건  ' "$n"
+  if [[ "$n" -gt 0 ]]; then echo "❌ FAIL"; grep -nE '(습니다|합니다|입니다|해요|예요|이에요|네요|드립니다|십시오|세요)' "$f" | sed 's/^/       /'; fail=1
+  else echo "✅ OK"; fi
+
+  # 구조: 이슈 소제목 3개 + 향후 전망 + 참고 기사, 그리고 향후 전망 하위 매매/전월세
+  h2=$(grep -c '^## ' "$f" || true)
+  issues=$(( h2 - 2 ))   # 향후 전망 / 참고 기사 제외
+  printf '  ④ 이슈 소제목            : %s개  ' "$issues"
+  if [[ "$issues" -ne 3 ]]; then echo "❌ FAIL (3개여야 한다)"; fail=1; else echo "✅ OK"; fi
+
+  for h in '## 향후 전망' '### 매매' '### 전월세' '## 참고 기사'; do
+    printf '  ⑤ %-12s          : ' "$h"
+    if grep -qF "$h" "$f"; then echo "✅ 있음"; else echo "❌ 없음"; fail=1; fi
+  done
+
+  # 금지 소제목 — "요약본/상세내용" 라벨은 넣지 않는다
+  printf '  ⑥ 금지 라벨(요약본/상세내용): '
+  if grep -qE '^#{2,4} *(요약본|상세내용|이슈 요약|상세 정리|시장 영향 분석)' "$f"; then
+    echo "❌ FAIL (양식상 제거 대상)"; fail=1
+  else echo "✅ 없음"; fi
+
+  echo
+  if [[ "$fail" -eq 0 ]]; then echo "  ✅ 최종: 통과"; else echo "  ❌ 최종: 미통과 — 수정 필요"; fi
+  exit "$fail"
+fi
+
+# ── --section: 섹션 비중만 ──
 if [[ "${1:-}" == "--section" ]]; then
   shift
   start="$1"; end="$2"; shift 2
   for f in "$@"; do
     total=$(count_file "$f") || continue
     sec=$(count_section "$f" "$start" "$end")
-    pct=0
-    if [[ "$total" -gt 0 ]]; then
-      pct=$(( sec * 100 / total ))
-    fi
+    pct=0; [[ "$total" -gt 0 ]] && pct=$(( sec * 100 / total ))
     status="OK"
-    [[ "$pct" -lt 30 ]] && status="FAIL(30% 미만)"
+    [[ "$pct" -lt "$MIN_OUTLOOK_PCT" ]] && status="FAIL(${MIN_OUTLOOK_PCT}% 미만)"
     printf '%s\n  전체(공백제외): %s자\n  [%s] 섹션: %s자 (%s%%) %s\n' \
       "$f" "$total" "$start" "$sec" "$pct" "$status"
   done
   exit 0
 fi
 
+# ── 기본: 글자수만 ──
 if [[ $# -eq 0 ]]; then
-  echo "사용법: bash scripts/count-chars.sh <파일경로> [...]" >&2
+  echo "사용법: bash scripts/count-chars.sh [--report|--section] <파일경로> [...]" >&2
   exit 2
 fi
 
 for f in "$@"; do
   n=$(count_file "$f") || continue
   status="OK"
-  if   [[ "$n" -lt 500  ]]; then status="FAIL(500자 미만 — 절대 최소선 위반)"
-  elif [[ "$n" -lt 1500 ]]; then status="WARN(목표 1500자 미달)"
-  elif [[ "$n" -gt 2500 ]]; then status="WARN(목표 2500자 초과)"
+  if   [[ "$n" -lt "$MIN_TOTAL" ]]; then status="FAIL(절대 최소선 ${MIN_TOTAL}자 미달)"
+  elif [[ "$n" -lt "$TARGET_LO" ]]; then status="WARN(목표 ${TARGET_LO}자 미달)"
+  elif [[ "$n" -gt "$TARGET_HI" ]]; then status="WARN(목표 ${TARGET_HI}자 초과)"
   fi
   printf '%s\t%s자\t%s\n' "$f" "$n" "$status"
 done

@@ -59,34 +59,33 @@ set -e
 echo ">>> claude -p 종료 (rc=$RC) $(date '+%H:%M:%S')" >> "$RUN_LOG"
 
 # ── 산출물 실검증: exit code만 믿지 않는다 ──
-POST_COUNT=$(find "posts/$TODAY" -maxdepth 1 -name 'post-*.md' 2>/dev/null | wc -l | tr -d ' ')
+REPORT="posts/$TODAY/report-$TODAY.md"
 
 if [[ "$RC" -ne 0 ]]; then
-  bash scripts/notify.sh FAIL "$TODAY" "claude -p 실행이 rc=$RC 로 종료됐다. 생성된 글: ${POST_COUNT}편. 상세 로그: $RUN_LOG"
+  bash scripts/notify.sh FAIL "$TODAY" "claude -p 실행이 rc=$RC 로 종료됐다. 상세 로그: $RUN_LOG"
   exit 1
 fi
 
-if [[ "$POST_COUNT" -lt 3 ]]; then
-  bash scripts/notify.sh FAIL "$TODAY" "파이프라인은 정상 종료했으나 글이 ${POST_COUNT}편만 생성됐다(3편 필요). 상세 로그: $RUN_LOG"
+if [[ ! -f "$REPORT" ]]; then
+  bash scripts/notify.sh FAIL "$TODAY" "파이프라인은 정상 종료했으나 통합 보고서($REPORT)가 생성되지 않았다. 상세 로그: $RUN_LOG"
   exit 1
 fi
 
 if [[ ! -f "posts/$TODAY/SUMMARY.md" ]]; then
-  bash scripts/notify.sh FAIL "$TODAY" "글 ${POST_COUNT}편은 생성됐으나 SUMMARY.md가 없다. 상세 로그: $RUN_LOG"
+  bash scripts/notify.sh FAIL "$TODAY" "보고서는 생성됐으나 SUMMARY.md가 없다. 상세 로그: $RUN_LOG"
   exit 1
 fi
 
-# 최소 분량 실검증 (절대 최소선 500자)
-UNDER=""
-for f in "posts/$TODAY"/post-*.md; do
-  n=$(python3 -c 'import sys,re; print(len(re.sub(r"\s","",sys.stdin.read())))' < "$f")
-  [[ "$n" -lt 500 ]] && UNDER="$UNDER $(basename "$f")(${n}자)"
-done
-
-if [[ -n "$UNDER" ]]; then
-  bash scripts/notify.sh FAIL "$TODAY" "500자 최소선 미달 글이 있다:$UNDER. 상세 로그: $RUN_LOG"
+# 보고서 검수기 통과 여부 실검증 (글자수 / 향후 전망 비중 / 경어체 / 구조 / 금지 라벨)
+# ⚠ set -e 가 켜져 있으므로 반드시 `if !` 로 감싼다.
+#    `CHECK="$(...)"` 를 그냥 쓰면 검수 실패 시 실패 알림을 보내기 전에 스크립트가 죽는다.
+if ! CHECK="$(bash scripts/count-chars.sh --report "$REPORT" 2>&1)"; then
+  bash scripts/notify.sh FAIL "$TODAY" "통합 보고서가 검수 기준을 통과하지 못했다:
+$CHECK
+상세 로그: $RUN_LOG"
   exit 1
 fi
+echo "$CHECK" >> "$RUN_LOG"
 
 bash scripts/notify.sh OK "$TODAY"
 exit 0
