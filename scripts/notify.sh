@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+# notify.sh — 주간 부동산 블로그 파이프라인 알림 발송
+#
+# 알림 수단: 터미널 로그 + 파일 (사용자 선택)
+#   - stdout 으로 출력 (cron 실행 시 MAILTO/리다이렉트로 수집 가능)
+#   - logs/weekly-YYYY-MM-DD.log 에 append 기록
+#   - logs/latest.log 에 최신 알림 사본 유지
+#
+# 사용법:
+#   bash scripts/notify.sh OK   <YYYY-MM-DD>
+#   bash scripts/notify.sh FAIL <YYYY-MM-DD> "실패 사유"
+#
+# 알림 본문에는 오늘 날짜 / 주제 3개 / 각 글 글자수 / 파일 경로가 포함된다.
+# 실행 실패 시에도 실패 사유가 담긴 알림이 발송된다.
+
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT" || exit 1
+
+STATUS="${1:-OK}"
+DAY="${2:-$(date '+%Y-%m-%d')}"
+REASON="${3:-}"
+
+POST_DIR="posts/$DAY"
+SUMMARY="$POST_DIR/SUMMARY.md"
+LOG_DIR="logs"
+LOG_FILE="$LOG_DIR/weekly-$DAY.log"
+LATEST="$LOG_DIR/latest.log"
+
+mkdir -p "$LOG_DIR"
+
+NOW="$(date '+%Y-%m-%d %A %H:%M:%S %Z')"
+
+# 공백 제외 글자수
+count_chars() {
+  [[ -f "$1" ]] && tr -d '[:space:]' < "$1" | wc -m | tr -d ' ' || echo 0
+}
+
+# 글 제목 = 첫 번째 '# ' 헤딩
+post_title() {
+  [[ -f "$1" ]] && sed -n 's/^# \(.*\)/\1/p' "$1" | head -1 || echo "(제목 없음)"
+}
+
+build_body() {
+  echo "════════════════════════════════════════════════════════"
+  if [[ "$STATUS" == "OK" ]]; then
+    echo "✅ 주간 부동산 이슈 블로그 — 실행 완료"
+  else
+    echo "❌ 주간 부동산 이슈 블로그 — 실행 실패"
+  fi
+  echo "════════════════════════════════════════════════════════"
+  echo "실행 시각 : $NOW"
+  echo "대상 주차 : $DAY"
+  echo "저장소    : $REPO_ROOT"
+  echo
+
+  if [[ "$STATUS" != "OK" ]]; then
+    echo "── 실패 사유 ───────────────────────────────────────────"
+    echo "${REASON:-(사유 미기재)}"
+    echo
+    echo "── 진행 상황 ───────────────────────────────────────────"
+    if [[ -d "$POST_DIR" ]]; then
+      echo "생성된 파일:"
+      find "$POST_DIR" -type f -name '*.md' 2>/dev/null | sort | sed 's/^/  - /'
+    else
+      echo "  (posts/$DAY 디렉터리가 생성되지 않음)"
+    fi
+    echo
+    echo "확인: $LOG_FILE"
+    echo "════════════════════════════════════════════════════════"
+    return
+  fi
+
+  # ── 성공 알림 본문 ──
+  echo "── 이번 주 글 3편 ──────────────────────────────────────"
+  local n=0
+  local found=0
+  for f in "$POST_DIR"/post-*.md; do
+    [[ -e "$f" ]] || continue
+    found=1
+    n=$((n + 1))
+    local chars title sec pct
+    chars="$(count_chars "$f")"
+    title="$(post_title "$f")"
+    sec="$(awk '/^## *시장 영향 분석/,/^## *전망 및 정리/' "$f" | tr -d '[:space:]' | wc -m | tr -d ' ')"
+    pct=0
+    [[ "$chars" -gt 0 ]] && pct=$(( sec * 100 / chars ))
+    echo "[$n] $title"
+    echo "    글자수(공백 제외) : ${chars}자"
+    echo "    시장 영향 분석 비중: ${pct}%"
+    echo "    경로              : $f"
+    echo
+  done
+
+  if [[ "$found" -eq 0 ]]; then
+    echo "  ⚠ post-*.md 파일을 찾지 못했다 ($POST_DIR)"
+    echo
+  fi
+
+  echo "── 리서치 노트 ────────────────────────────────────────"
+  if [[ -d "$POST_DIR/research" ]]; then
+    find "$POST_DIR/research" -name '*.md' 2>/dev/null | sort | sed 's/^/  - /'
+  else
+    echo "  (없음)"
+  fi
+  echo
+
+  echo "── 요약 리포트 ────────────────────────────────────────"
+  if [[ -f "$SUMMARY" ]]; then
+    echo "  $SUMMARY"
+  else
+    echo "  ⚠ SUMMARY.md 없음"
+  fi
+  echo
+  echo "로그: $LOG_FILE"
+  echo "════════════════════════════════════════════════════════"
+}
+
+BODY="$(build_body)"
+
+# 1) 터미널 출력
+echo "$BODY"
+
+# 2) 파일 기록 (append)
+{
+  echo
+  echo "########## NOTIFY $NOW ($STATUS) ##########"
+  echo "$BODY"
+} >> "$LOG_FILE"
+
+# 3) 최신 알림 사본
+printf '%s\n' "$BODY" > "$LATEST"
+
+[[ "$STATUS" == "OK" ]] && exit 0 || exit 1
