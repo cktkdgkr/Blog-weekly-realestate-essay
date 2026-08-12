@@ -67,6 +67,7 @@ date "+%Y-%m-%d %A"
 CLAUDE.md                 절대 규칙 + 파이프라인 개요 (이 파일)
 posts/YYYY-MM-DD/         주차별 산출물
   ├─ research/topics.md     주제 3개 선정 결과 + 근거 + 기사 링크
+  ├─ research/raw/{슬러그}/ 기사 원문 캐시 (WebFetch가 막힌 환경용, fetch-articles.sh가 생성)
   ├─ research/{슬러그}.md    주제별 리서치 노트
   ├─ post-1-{슬러그}.md      블로그 글 1편
   ├─ post-2-{슬러그}.md      블로그 글 2편
@@ -75,8 +76,26 @@ posts/YYYY-MM-DD/         주차별 산출물
 scripts/run-weekly.sh     헤드리스 주간 실행 스크립트 (cron 진입점)
 scripts/notify.sh         알림 발송 스크립트
 scripts/count-chars.sh    공백 제외 글자수 카운터
+scripts/fetch-articles.sh 기사 원문 curl 캐시 (WebFetch가 네이버를 막는 환경용)
+scripts/install-cron.sh   crontab 등록/해제
 logs/                     실행 로그 (weekly-YYYY-MM-DD.log)
 ```
+
+## 소스 접근성 (2026-08-12 실측)
+
+| 소스 | curl | WebFetch |
+|---|---|---|
+| `fin.land.naver.com/news?type=list` (사양상 1차 소스) | ❌ TLS 후 무응답 타임아웃 | ❌ unable to fetch |
+| `fin.land.naver.com/front-api/v1/news/list` | ❌ 타임아웃 | — |
+| `news.naver.com/breakingnews/section/101/260?date=YYYYMMDD` | ✅ 200 | — |
+| `land.naver.com/news/breaking.naver` | ✅ 200 | — |
+| `n.news.naver.com/mnews/article/{언론사}/{기사}` | ✅ 200, 본문 추출 가능 | ❌ unable to fetch |
+
+- 1차 소스는 사양대로 `fin.land.naver.com` 을 유지한다. 다른 환경에서는 정상 동작할 수 있다.
+- 이 환경에서는 위 대체 경로로 자동 전환한다. curl에는 `--cacert /root/.ccr/ca-bundle.crt` 와
+  브라우저 User-Agent가 필요하다.
+- WebFetch가 막히면 `scripts/fetch-articles.sh` 로 기사 원문을 로컬 캐시해 news-researcher가
+  Read로 정독한다. **접근 실패를 이유로 내용을 지어내는 것은 절대 규칙 3 위반이다.**
 
 ## 글 작성 기준 (blog-writer / editor-reviewer 공통)
 

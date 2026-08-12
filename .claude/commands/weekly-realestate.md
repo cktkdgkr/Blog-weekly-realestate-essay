@@ -46,6 +46,25 @@ mkdir -p "posts/$TODAY/research" logs
 완료 후 `posts/$TODAY/research/topics.md` 를 Read로 읽어 **주제 3개의 이름·슬러그·기사 링크**를 확보한다.
 파일이 없거나 주제가 3개 미만이면 issue-scout를 다시 호출한다. 그냥 진행하지 않는다.
 
+### 단계 1.5 — 기사 원문 접근성 확인 및 캐시 (환경 의존)
+
+news-researcher는 Bash가 없다. 따라서 **호출자가 먼저 WebFetch로 기사 원문을 읽을 수 있는지 확인한다.**
+
+```bash
+# topics.md 의 기사 링크 하나를 WebFetch로 시험 호출
+```
+
+- WebFetch가 정상 동작하면 → 단계 2로 바로 간다(각 researcher가 직접 WebFetch).
+- WebFetch가 `unable to fetch` 로 거부하면 → **기사 원문을 curl로 미리 캐시한다:**
+
+```bash
+bash scripts/fetch-articles.sh "posts/$TODAY/research/topics.md" "posts/$TODAY/research/raw"
+```
+
+성공/실패 건수를 확인하고, 각 주제당 최소 5건이 확보됐는지 검증한다. 그 뒤 단계 2에서 각
+researcher에게 **자기 주제의 캐시 디렉터리 경로를 알려주고 WebFetch 대신 Read를 쓰게 한다.**
+캐시된 본문은 실제 기사 원문이므로 절대 규칙 3을 그대로 만족한다.
+
 ### 단계 2 — news-researcher 3개 병렬 호출
 
 `news-researcher` 서브에이전트 **3개를 한 번의 응답에서 동시에** 호출한다(병렬).
