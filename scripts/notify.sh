@@ -142,4 +142,12 @@ echo "$BODY"
 # 3) 최신 알림 사본
 printf '%s\n' "$BODY" > "$LATEST"
 
+# 4) 영구 보관용 알림 사본 — 주차 산출물 옆에 저장한다.
+#    logs/ 는 claude -p 전체 트랜스크립트가 쌓여 용량이 커서 .gitignore 대상이다.
+#    자동 실행은 컨테이너가 사라지므로, 커밋되는 이 파일이 사용자가 나중에 확인할 수 있는
+#    유일한 영구 알림 기록이다. (파이프라인이 posts/$DAY 를 커밋·푸시할 때 함께 올라간다)
+if [[ -d "$POST_DIR" ]]; then
+  printf '%s\n' "$BODY" > "$POST_DIR/NOTIFY.txt"
+fi
+
 [[ "$STATUS" == "OK" ]] && exit 0 || exit 1
