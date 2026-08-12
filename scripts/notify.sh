@@ -33,8 +33,18 @@ mkdir -p "$LOG_DIR"
 NOW="$(date '+%Y-%m-%d %A %H:%M:%S %Z')"
 
 # 공백 제외 글자수
+# ⚠ LANG이 빈 환경의 `wc -m` 은 바이트를 세므로 한글이 3배로 과대 계상된다.
+#    python3 로 문자를 세고, 없으면 LC_ALL=C.UTF-8 을 강제한다.
+count_stream() {
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import sys,re; print(len(re.sub(r"\s","",sys.stdin.read())))'
+  else
+    LC_ALL=C.UTF-8 tr -d '[:space:]' | LC_ALL=C.UTF-8 wc -m | tr -d ' '
+  fi
+}
+
 count_chars() {
-  [[ -f "$1" ]] && tr -d '[:space:]' < "$1" | wc -m | tr -d ' ' || echo 0
+  [[ -f "$1" ]] && count_stream < "$1" || echo 0
 }
 
 # 글 제목 = 첫 번째 '# ' 헤딩
@@ -83,7 +93,7 @@ build_body() {
     local chars title sec pct
     chars="$(count_chars "$f")"
     title="$(post_title "$f")"
-    sec="$(awk '/^## *시장 영향 분석/,/^## *전망 및 정리/' "$f" | tr -d '[:space:]' | wc -m | tr -d ' ')"
+    sec="$(awk '/^## *시장 영향 분석/,/^## *전망 및 정리/' "$f" | count_stream)"
     pct=0
     [[ "$chars" -gt 0 ]] && pct=$(( sec * 100 / chars ))
     echo "[$n] $title"

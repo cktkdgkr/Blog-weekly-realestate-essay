@@ -79,7 +79,7 @@ fi
 # 최소 분량 실검증 (절대 최소선 500자)
 UNDER=""
 for f in "posts/$TODAY"/post-*.md; do
-  n=$(tr -d '[:space:]' < "$f" | wc -m | tr -d ' ')
+  n=$(python3 -c 'import sys,re; print(len(re.sub(r"\s","",sys.stdin.read())))' < "$f")
   [[ "$n" -lt 500 ]] && UNDER="$UNDER $(basename "$f")(${n}자)"
 done
 

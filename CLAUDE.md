@@ -125,5 +125,9 @@ logs/                     실행 로그 (weekly-YYYY-MM-DD.log)
 bash scripts/count-chars.sh posts/YYYY-MM-DD/post-1-슬러그.md
 ```
 
-내부 구현은 마크다운 링크/헤딩 기호 등을 제외하지 않은 순수 본문 문자 기준이며,
-`tr -d '[:space:]' | wc -m` 을 사용한다.
+내부 구현은 마크다운 링크/헤딩 기호 등을 제외하지 않은 순수 본문 문자 기준이다.
+
+⚠ **`wc -m` 을 직접 쓰지 마라.** 컨테이너·cron 환경은 `LANG` 이 비어 있는 경우가 많고,
+그 상태의 `wc -m` 은 문자가 아니라 **바이트**를 센다. 한글은 UTF-8에서 3바이트라
+글자수가 2~3배로 과대 계상된다(2026-08-12 실제 발생). `count-chars.sh` 는 python3 로
+문자를 세고, python3가 없으면 `LC_ALL=C.UTF-8` 을 강제하는 폴백을 사용한다.
