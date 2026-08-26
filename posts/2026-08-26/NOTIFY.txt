@@ -1,0 +1,31 @@
+════════════════════════════════════════════════════════
+✅ 주간 부동산 이슈 블로그 — 실행 완료
+════════════════════════════════════════════════════════
+실행 시각 : 2026-08-26 Wednesday 06:02:57 UTC
+대상 주차 : 2026-08-26
+저장소    : /home/user/Blog-weekly-realestate-essay
+
+── 통합 보고서 ────────────────────────────────────────
+  경로               : posts/2026-08-26/report-2026-08-26.md
+  글자수(공백 제외)  : 5684자
+  향후 전망 비중     : 1819자 (32%)
+
+  다룬 이슈 3건:
+    - 용산공원 부지 논쟁에 재건축 인허가권까지 얹힌 국토부·서울시 공급 갈등
+    - 비거주 1주택 종부세 차등과세, 여당 요구로 재검토 국면
+    - 전월세 안심신탁 도입, 임대차 시장 대응책 본격화
+
+── 리서치 노트 ────────────────────────────────────────
+  - posts/2026-08-26/research/jeonse-burden-policy.md
+  - posts/2026-08-26/research/raw/jeonse-burden-policy/_index.md
+  - posts/2026-08-26/research/raw/supply-governance-conflict/_index.md
+  - posts/2026-08-26/research/raw/tax-reform-retreat/_index.md
+  - posts/2026-08-26/research/supply-governance-conflict.md
+  - posts/2026-08-26/research/tax-reform-retreat.md
+  - posts/2026-08-26/research/topics.md
+
+── 요약 리포트 ────────────────────────────────────────
+  posts/2026-08-26/SUMMARY.md
+
+로그: logs/weekly-2026-08-26.log
+════════════════════════════════════════════════════════
