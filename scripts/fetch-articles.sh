@@ -40,16 +40,21 @@ UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
 src = open(topics, encoding='utf-8').read()
 
 # topics.md 를 "## 주제 N:" 단위로 쪼개고 각 블록의 슬러그와 기사 링크를 뽑는다
-blocks = re.split(r'\n(?=## 주제 \d)', src)
+# "## 주제 N: 이름" 이 표준 형식이지만, 헤딩 문구가 달라도
+# **슬러그** 가 들어 있는 ## 블록이면 주제로 인식한다(형식 변형 내성).
+blocks = re.split(r'\n(?=## )', src)
 topics_found = []
 for b in blocks:
-    if not re.match(r'## 주제 \d', b.strip()):
+    bs = b.strip()
+    if not bs.startswith('## '):
         continue
-    name = re.match(r'## 주제 \d+:\s*(.+)', b.strip()).group(1).strip()
     m = re.search(r'\*\*슬러그\*\*\s*:\s*`?([a-z0-9\-]+)`?', b)
     if not m:
         continue
     slug = m.group(1)
+    head = bs.splitlines()[0][3:].strip()
+    mm = re.match(r'주제\s*\d+\s*:\s*(.+)', head)
+    name = mm.group(1).strip() if mm else head
     # [제목](링크) — 매체, 날짜
     items = re.findall(
         r'\[([^\]]+)\]\((https://n\.news\.naver\.com/mnews/article/(\d+)/(\d+))\)\s*(?:—|-)?\s*([^,\n]*),?\s*(\d{4}-\d{2}-\d{2})?',
