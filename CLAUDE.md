@@ -82,6 +82,7 @@ scripts/run-weekly.sh     헤드리스 주간 실행 스크립트 (cron 진입�
 scripts/notify.sh         알림 발송 스크립트
 scripts/count-chars.sh    공백 제외 글자수 카운터
 scripts/fetch-articles.sh 기사 원문 curl 캐시 (WebFetch가 네이버를 막는 환경용)
+scripts/assemble-report.sh parts/ → 통합 보고서 조립 (참고 기사는 리서치 노트 링크만 사용)
 scripts/install-cron.sh   crontab 등록/해제
 logs/                     실행 로그 (weekly-YYYY-MM-DD.log)
 ```
@@ -162,11 +163,31 @@ logs/                     실행 로그 (weekly-YYYY-MM-DD.log)
 # 통합 보고서 전체 검수 (글자수 + 향후 전망 비중 + 경어체 + 구조 + 금지 라벨)
 bash scripts/count-chars.sh --report posts/YYYY-MM-DD/report-YYYY-MM-DD.md
 
-# 글자수만
+# 조립 전 파트 파일 검사 (이슈 섹션 700~1200자 / outlook 1200~1800자)
+bash scripts/count-chars.sh --part posts/YYYY-MM-DD/parts/*.md
+
+# 글자수만 (임계값은 통합 보고서 기준)
 bash scripts/count-chars.sh posts/YYYY-MM-DD/report-YYYY-MM-DD.md
 ```
 
 `--report` 는 exit 0이면 통과, 1이면 미통과다. **통과할 때까지 고친다.**
+
+⚠ **파트 파일에는 기본 모드를 쓰지 마라.** 기본 모드의 임계값은 통합 보고서 1편 기준(최소 1,500자)이라
+700~1,200자짜리 이슈 섹션에 적용하면 "FAIL(절대 최소선 미달)" 오탐이 난다. 파트는 `--part` 로 검사한다.
+
+## 보고서 조립
+
+파트가 모두 준비되면 손으로 이어 붙이지 말고 스크립트를 쓴다.
+
+```bash
+bash scripts/assemble-report.sh YYYY-MM-DD
+# 표시 날짜/수집 시작일을 따로 지정할 때:
+bash scripts/assemble-report.sh 2026-08-18 2026-08-20 2026-08-12
+```
+
+- 이슈 순서는 `research/topics.md` 의 주제 순서를 따른다.
+- 참고 기사는 **리서치 노트의 "참고 기사" 목록에 있는 링크만** 주제당 3건씩 넣는다(링크 날조 방지).
+- 파트에 잘못 들어간 코드펜스·`</content>` 류 태그를 자동 제거한다.
 
 내부 구현은 마크다운 링크/헤딩 기호 등을 제외하지 않은 순수 본문 문자 기준이다.
 

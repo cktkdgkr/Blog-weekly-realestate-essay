@@ -119,22 +119,25 @@ bash scripts/fetch-articles.sh "posts/$TODAY/research/topics.md" "posts/$TODAY/r
 **3개 이슈를 통합했을 때 서울 아파트 매매·전세에 예상되는 영향**만 다루고,
 **현재 동향은 언급하지 않는다.**
 
+### 단계 3.5 — 파트 검사
+
+```bash
+bash scripts/count-chars.sh --part "posts/$TODAY/parts/"*.md
+```
+
+이슈 섹션 700~1,200자 / outlook 1,200~1,800자를 벗어나면 해당 파트를 고친다.
+**기본 모드(`--part` 없이)를 파트에 쓰지 마라 — 통합 보고서 기준이라 오탐이 난다.**
+
 ### 단계 4 — 보고서 조립
 
-호출자가 직접 파트를 이어 붙여 `posts/$TODAY/report-$TODAY.md` 를 만든다.
+**손으로 이어 붙이지 말고 스크립트를 쓴다.** 이 단계에서 시간을 낭비하면 자동 실행이 미완주한다.
 
+```bash
+bash scripts/assemble-report.sh "$TODAY"
 ```
-# 주간 부동산 이슈 통합 보고서
-> {TODAY} ({요일}) · 수집 기간 {시작} ~ {TODAY}
 
-{parts/{슬러그1}.md}
-{parts/{슬러그2}.md}
-{parts/{슬러그3}.md}
-{parts/outlook.md}
-
-## 참고 기사
-{리서치 노트 3개의 참고 기사 목록을 이슈별로 묶어 정리. 링크는 노트에 있는 것만.}
-```
+이슈 순서는 topics.md 를 따르고, 참고 기사는 리서치 노트에 있는 링크만 주제당 3건씩 들어간다.
+스크립트가 파트에 잘못 들어간 코드펜스·`</content>` 류 태그도 제거한다.
 
 ### 단계 5 — editor-reviewer 검수 (통과할 때까지 반복)
 

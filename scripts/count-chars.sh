@@ -97,6 +97,28 @@ if [[ "${1:-}" == "--report" ]]; then
   exit "$fail"
 fi
 
+# ── --part: 조립 전 파트 파일 검사 (이슈 섹션 700~1,200자 / outlook 1,200~1,800자) ──
+# 기본 모드의 임계값은 "통합 보고서 1편" 기준이라 파트 파일에 쓰면 오탐이 난다.
+# 파트를 검사할 때는 반드시 이 모드를 쓴다.
+if [[ "${1:-}" == "--part" ]]; then
+  shift
+  [[ $# -gt 0 ]] || { echo "사용법: bash scripts/count-chars.sh --part <파트파일> [...]" >&2; exit 2; }
+  for f in "$@"; do
+    n=$(count_file "$f") || continue
+    if [[ "$(basename "$f")" == "outlook.md" ]]; then
+      lo=1200; hi=1800; kind="향후 전망"
+    else
+      lo=700;  hi=1200; kind="이슈 섹션"
+    fi
+    status="OK"
+    if   [[ "$n" -lt "$lo" ]]; then status="WARN(${kind} 목표 ${lo}자 미달)"
+    elif [[ "$n" -gt "$hi" ]]; then status="WARN(${kind} 목표 ${hi}자 초과)"
+    fi
+    printf '%s\t%s자\t[%s %s~%s]\t%s\n' "$f" "$n" "$kind" "$lo" "$hi" "$status"
+  done
+  exit 0
+fi
+
 # ── --section: 섹션 비중만 ──
 if [[ "${1:-}" == "--section" ]]; then
   shift
