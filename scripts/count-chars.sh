@@ -17,8 +17,8 @@ set -uo pipefail
 
 # 통합 보고서 기준
 MIN_TOTAL=1500      # 절대 최소선
-TARGET_LO=3000      # 목표 하한
-TARGET_HI=6000      # 목표 상한
+TARGET_LO=2500      # 목표 하한 (2026-08-26 개정: 이슈 요약을 1/3로 줄임)
+TARGET_HI=4500      # 목표 상한
 MIN_OUTLOOK_PCT=30  # "향후 전망" 최소 비중(%)
 
 count_stream() {
@@ -108,7 +108,7 @@ if [[ "${1:-}" == "--part" ]]; then
     if [[ "$(basename "$f")" == "outlook.md" ]]; then
       lo=1200; hi=1800; kind="향후 전망"
     else
-      lo=700;  hi=1200; kind="이슈 섹션"
+      lo=250;  hi=400;  kind="이슈 섹션"
     fi
     status="OK"
     if   [[ "$n" -lt "$lo" ]]; then status="WARN(${kind} 목표 ${lo}자 미달)"
