@@ -1,0 +1,31 @@
+════════════════════════════════════════════════════════
+✅ 주간 부동산 이슈 블로그 — 실행 완료
+════════════════════════════════════════════════════════
+실행 시각 : 2026-08-26 Wednesday 02:24:48 UTC
+대상 주차 : 2026-08-18
+저장소    : /home/user/Blog-weekly-realestate-essay
+
+── 통합 보고서 ────────────────────────────────────────
+  경로               : posts/2026-08-18/report-2026-08-18.md
+  글자수(공백 제외)  : 6149자
+  향후 전망 비중     : 1969자 (32%)
+
+  다룬 이슈 3건:
+    - 용산공원 청년임대주택 추진 두고 정부·서울시 충돌
+    - 비거주 1주택 증세 반발과 강남·강북 양극화
+    - 서울 아파트 전세의 월세화, 7년 새 구조 뒤바뀌다
+
+── 리서치 노트 ────────────────────────────────────────
+  - posts/2026-08-18/research/jeonse-wolse-shift.md
+  - posts/2026-08-18/research/raw/jeonse-wolse-shift/_index.md
+  - posts/2026-08-18/research/raw/tax-reform-backlash/_index.md
+  - posts/2026-08-18/research/raw/yongsan-park-supply-conflict/_index.md
+  - posts/2026-08-18/research/tax-reform-backlash.md
+  - posts/2026-08-18/research/topics.md
+  - posts/2026-08-18/research/yongsan-park-supply-conflict.md
+
+── 요약 리포트 ────────────────────────────────────────
+  posts/2026-08-18/SUMMARY.md
+
+로그: logs/weekly-2026-08-18.log
+════════════════════════════════════════════════════════
