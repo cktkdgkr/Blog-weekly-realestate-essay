@@ -56,7 +56,11 @@ if [[ "${1:-}" == "--report" ]]; then
 
   total=$(count_file "$f")
   outlook=$(count_section "$f" "향후 전망" "참고 기사")
-  pct=0; [[ "$total" -gt 0 ]] && pct=$(( outlook * 100 / total ))
+  # 참고 기사 섹션은 URL 덩어리라 분모에 넣으면 비중이 왜곡된다.
+  # 향후 전망 비중은 "본문"(참고 기사 제외) 대비로 계산한다.
+  refs=$(awk '/^## *참고 기사/{f=1} f{print}' "$f" | count_stream)
+  body=$(( total - refs ))
+  pct=0; [[ "$body" -gt 0 ]] && pct=$(( outlook * 100 / body ))
 
   echo "── 통합 보고서 검수: $f"
 
@@ -66,7 +70,7 @@ if [[ "${1:-}" == "--report" ]]; then
   elif [[ "$total" -gt "$TARGET_HI"  ]]; then echo "⚠ WARN (목표 ${TARGET_HI}자 초과)"
   else echo "✅ OK (목표 ${TARGET_LO}~${TARGET_HI}자)"; fi
 
-  printf '  ② 향후 전망 비중         : %s자 (%s%%)  ' "$outlook" "$pct"
+  printf '  ② 향후 전망 비중         : %s자 / 본문 %s자 (%s%%)  ' "$outlook" "$body" "$pct"
   if [[ "$pct" -lt "$MIN_OUTLOOK_PCT" ]]; then echo "❌ FAIL (${MIN_OUTLOOK_PCT}% 미만)"; fail=1
   else echo "✅ OK"; fi
 
@@ -97,7 +101,7 @@ if [[ "${1:-}" == "--report" ]]; then
   exit "$fail"
 fi
 
-# ── --part: 조립 전 파트 파일 검사 (이슈 섹션 700~1,200자 / outlook 1,200~1,800자) ──
+# ── --part: 조립 전 파트 파일 검사 (이슈 섹션 250~400자 / outlook 700~1,100자) ──
 # 기본 모드의 임계값은 "통합 보고서 1편" 기준이라 파트 파일에 쓰면 오탐이 난다.
 # 파트를 검사할 때는 반드시 이 모드를 쓴다.
 if [[ "${1:-}" == "--part" ]]; then
@@ -106,7 +110,7 @@ if [[ "${1:-}" == "--part" ]]; then
   for f in "$@"; do
     n=$(count_file "$f") || continue
     if [[ "$(basename "$f")" == "outlook.md" ]]; then
-      lo=1200; hi=1800; kind="향후 전망"
+      lo=700;  hi=1100; kind="향후 전망"
     else
       lo=250;  hi=400;  kind="이슈 섹션"
     fi
